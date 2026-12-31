@@ -316,7 +316,7 @@ function vHome(){var s=st.settings,done=doneThisWeek(),ws=weekStart(),cw=visitsT
  var h='<div class="hero">'+cat(84,'bob')+'<div><div class="brand">IAP</div><div class="muted tiny">Iron Anchor Protocol. Strug is watching.</div></div></div>';
  h+=segBtns('place',s.place,[['gym','Club 4 gym'],['home','Home']]);
  h+='<div class="card"><div class="row" style="justify-content:space-between"><b>This week</b><span class="dots">'+[0,1,2].map(function(i){return '<span class="'+(i<done.length?'done':'')+'"></span>';}).join('')+'</span></div><div class="muted">'+Math.min(done.length,3)+' of 3 weights'+(done.length>3?' (plus a bonus!)':'')+(cw?', '+cw+(cw===1?' visit':' visits'):'')+'</div>'+(last?'<div class="tiny muted">Last workout: '+esc(DAYS[last.day].name)+', '+fmtDate(last.date)+' ('+daysAgo(last.date)+')</div>':'')+'</div>';
- if(st.live)h+='<button class="btn" data-a="resume">Resume '+esc(DAYS[st.live.day].name)+'</button>';
+ if(st.live)h+='<button class="btn" data-a="resume">Resume '+esc(DAYS[st.live.day].name)+(st.live.place==='gym'?' at the gym':' at home')+'</button>';
  h+='<button class="btn" data-a="go" data-v="wday">Weights</button><button class="btn alt" data-a="cstart">Cardio</button>';
  h+='<div class="row"><button class="btn small alt" data-a="go" data-v="trends">Trends and history</button><button class="btn small alt" data-a="go" data-v="settings">Settings</button></div>';
  if(!s.sheet)h+='<p class="tiny muted center">Google Sheet not connected yet. Everything is saved on this phone. Connect it in Settings.</p>';
@@ -325,7 +325,7 @@ function vHome(){var s=st.settings,done=doneThisWeek(),ws=weekStart(),cw=visitsT
  return h;}
 
 function vWday(){var sug=suggestDay(),done=doneThisWeek(),place=st.settings.place;
- var h=top('Weights','home');h+='<h1>Up next: '+esc(DAYS[sug].name)+'</h1><p class="muted">At '+(place==='gym'?'Club 4':'home')+'. Next press: '+(lastPress()==='bench'?'overhead':'bench')+'.</p>';
+ var h=top('Weights','home');if(st.live&&st.live.start){var Lp=st.live;return h+'<div class="card center">'+cat(90,'mid')+'<h2>'+esc(DAYS[Lp.day].name)+(Lp.place==='gym'?' at the gym':' at home')+' is in progress</h2><button class="btn" data-a="resume">Resume it</button>'+(ui.discardAsk?'<p class="warn">This deletes that workout. Sure?</p><button class="btn danger" data-a="discardRestart">Yes, delete it and start fresh</button>':'<button class="btn alt" data-a="discardAsk">Delete it and start a new one</button>')+'</div>';}h+='<h1>Up next: '+esc(DAYS[sug].name)+'</h1><p class="muted">At '+(place==='gym'?'Club 4':'home')+'. Next press: '+(lastPress()==='bench'?'overhead':'bench')+'.</p>';
  ['squat','deadlift','fun'].forEach(function(d){h+='<button class="btn '+(d===sug?'':'alt')+'" data-a="pickDay" data-v="'+d+'">'+esc(DAYS[d].name)+(done.indexOf(d)>=0?' (done this week)':d===sug?' (suggested)':'')+'</button>';});
  return h;}
 
@@ -335,7 +335,7 @@ function lastBanner(seg,place){var ex=byId(seg.ex),t=ltype(ex,place),l=lastFor(s
  return '<div class="banner"><b>Last time</b> ('+fmtDate(l.date)+(l.place!==place?', at '+(l.place==='gym'?'the gym':'home'):'')+'): '+esc(wLabel(l.w,t))+', reps '+l.reps.join(', ')+(bits.length?'. '+bits.join(', '):'')+(l.fb&&l.fb.note?'<br><i>"'+esc(l.fb.note)+'"</i>':'')+'<div class="tiny muted">Saved from last time. Go up or down as you feel.</div></div>';}
 function planLine(seg,place){var ex=byId(seg.ex),t=ltype(ex,place);return seg.reps+(ex.timed?' sec':' reps')+' x '+seg.nSets+' sets'+(t==='bw'?'':', '+wLabel(seg.w,t));}
 
-function vPreview(){var L=st.live,h=top(DAYS[L.day].name,'home');
+function vPreview(){var L=st.live,h='<div class="top"><span class="row"><button class="iconbtn" data-a="cancelPlan" aria-label="Back">&#8592;</button>'+cat(36)+'<b>'+esc(DAYS[L.day].name)+'</b></span><span></span></div>';
  h+='<p class="muted">At '+(L.place==='gym'?'Club 4':'home')+'. Five parts, big lift first.</p>';
  h+='<div class="callout">Start your watch workout if you are wearing it.</div>';
  L.segs.forEach(function(s,i){var ex=byId(s.ex);
@@ -468,10 +468,12 @@ function finishW(){var L=st.live;L.end=Date.now();if(!L.start)L.start=L.end;
  st.live=null;ui.menu=false;ui.discardAsk=false;ui.route='finish';save();flush();}
 function act(a,v,el){audio();var L=st.live,s,ex,t;
  switch(a){
- case 'go':ui.route=v;ui.msg='';if(v==='settings')ui.eqPlace=null;break;
- case 'place':st.settings.place=v;break;
+ case 'go':ui.route=v;ui.msg='';ui.discardAsk=false;if(v==='settings')ui.eqPlace=null;break;
+ case 'place':st.settings.place=v;if(st.live&&!st.live.start)st.live=null;break;
+ case 'cancelPlan':st.live=null;ui.route='wday';break;
+ case 'discardRestart':st.live=null;ui.route='wday';break;
  case 'resume':ui.route='workout';break;
- case 'pickDay':if(st.live&&st.live.start){ui.route='workout';break;}st.live=buildPlan(v,st.settings.place);ui.route='workout';break;
+ case 'pickDay':st.live=buildPlan(v,st.settings.place);ui.route='workout';break;
  case 'swap':s=L.segs[+v];var idx=s.opts.indexOf(s.ex),nid=s.opts[(idx+1)%s.opts.length];var ns=makeSeg(s.slot,L.place,nid,s.opts);ns.swapped=s.swapped.concat([s.ex]);L.segs[+v]=ns;break;
  case 'swapLive':s=cur();var i2=s.opts.indexOf(s.ex),n2=s.opts[(i2+1)%s.opts.length];var ns2=makeSeg(s.slot,L.place,n2,s.opts);ns2.swapped=s.swapped.concat([s.ex]);L.segs[L.i]=ns2;enterSeg(L.i);break;
  case 'startW':L.start=Date.now();enterSeg(0);break;
