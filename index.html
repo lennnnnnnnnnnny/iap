@@ -240,6 +240,8 @@ function plateText(ex,w,place){var t=ltype(ex,place);if(t==='bar'){var bar=barLb
 function vol(t,w,reps,timed){if(timed)return 0;if(t==='side'||t==='db')return 2*w*reps;if(t==='peg')return w*5*reps;if(t==='assist'||t==='bw')return 0;return w*reps;}
 
 /* ---------- history lookups ---------- */
+function visitFor(place,now){var h=st.hist[st.hist.length-1];if(h&&h.place===place&&h.date===iso()&&now-(h.end||0)<4*3600e3)return h.visit||h.id;return 'v'+uid();}
+function visitsThisWeek(){var ws=weekStart(),v={};st.hist.forEach(function(h){if((h.end||isoMs(h.date))>=ws)v[h.visit||h.id]=1;});return Object.keys(v).length;}
 function wSess(){return st.hist.filter(function(h){return h.type==='w';});}
 function lastFor(exId,place){var ex=byId(exId),t=ltype(ex,place),free=['bar','total','db','kb','bw'].indexOf(t)>=0,alt=null;
  for(var i=st.hist.length-1;i>=0;i--){var h=st.hist[i];if(h.type!=='w')continue;
@@ -279,7 +281,7 @@ function warmups(ex,place,w){var k=ex.warm;if(!k)return [];var t=ltype(ex,place)
 function restSec(ex){return {big:st.settings.restBig,fun:90,acc:st.settings.restAcc,abs:60}[ex.rest]||75;}
 
 /* ---------- sheet sync ---------- */
-function rowsForSession(h){var rows=[],base={session:h.id,date:h.date,place:h.place,workout:DAYS[h.day].name},total=0,done=0,skipped=0;
+function rowsForSession(h){var rows=[],base={session:h.id,visit:h.visit||h.id,date:h.date,place:h.place,workout:DAYS[h.day].name},total=0,done=0,skipped=0;
  h.segs.forEach(function(s,si){var ex=byId(s.ex),t=ltype(ex,h.place);
   s.sets.forEach(function(x){if(x.kind==='work')total+=vol(t,x.w,x.reps,ex.timed);
    rows.push({tab:'Sets',values:Object.assign({id:h.id+'-'+si+'-'+x.kind+x.n},base,{exercise:ex.name,slot:SLOTNAME[s.slot],type:x.kind==='warm'?'Warm-up':'Working',set:x.n,weight:t==='bw'?'':toDisp(x.w,t),unit:t==='peg'?'peg':t==='bw'?'bodyweight':uName(),weight_lbs:(t==='peg'||t==='bw')?'':Math.round(x.w*10)/10,load_type:t,target:x.target,reps:x.reps,timed:ex.timed?'seconds':'',rest_before_sec:x.rest==null?'':x.rest,time:clock(x.t)})});});
@@ -287,7 +289,7 @@ function rowsForSession(h){var rows=[],base={session:h.id,date:h.date,place:h.pl
   rows.push({tab:'Exercises',values:Object.assign({id:h.id+'-'+si},base,{exercise:ex.name,slot:SLOTNAME[s.slot],planned:s.nSets+' x '+s.reps,weight:work.length?wLabel(work[work.length-1].w,t):'',reps:work.map(function(x){return x.reps;}).join(', '),how_hard:(s.fb&&s.fb.hard)||'',confidence:(s.fb&&s.fb.conf)||'',note:(s.fb&&s.fb.note)||'',skipped:(s.skipped||!work.length)?'yes':'',swapped_from:(s.swapped||[]).map(function(id){return byId(id).name;}).join(', ')})});});
  rows.push({tab:'Sessions',values:Object.assign({id:h.id},base,{start:clock(h.start||h.end),minutes:Math.round(((h.end||0)-(h.start||h.end||0))/60000),total_lbs:Math.round(total),exercises_done:done,skipped:skipped})});
  return {rows:rows,total:total,done:done};}
-function rowForCardio(c){var m=MBY[c.mach],v={id:c.id,date:c.date,place:c.place,machine:m.name,picked_by:c.answers?'Strug picker':'Me'};
+function rowForCardio(c){var m=MBY[c.mach],v={id:c.id,visit:c.visit||c.id,date:c.date,place:c.place,machine:m.name,picked_by:c.answers?'Strug picker':'Me'};
  Object.keys(FIELDS).forEach(function(k){v[k==='distm'?'distance_m':k==='dur'?'minutes':k==='dist'?'distance_mi':k]=c.vals[k]==null?'':c.vals[k];});
  v.rpe=c.rpe||'';v.how_hard=(c.fb&&c.fb.hard)||'';v.confidence=(c.fb&&c.fb.conf)||'';v.note=(c.fb&&c.fb.note)||'';v.picker_answers=c.answers?Object.keys(c.answers).map(function(k){return k+': '+c.answers[k];}).join('; '):'';
  return {tab:'Cardio',values:v};}
@@ -310,10 +312,10 @@ function top(title,back){return '<div class="top"><span class="row">'+(back?'<bu
 function segBtns(act,cur,opts){return '<div class="seg">'+opts.map(function(o){return '<button data-a="'+act+'" data-v="'+o[0]+'" class="'+(String(cur)===String(o[0])?'on':'')+'">'+esc(o[1])+'</button>';}).join('')+'</div>';}
 function chips(act,cur,opts){return '<div class="chips">'+opts.map(function(o){return '<button class="chip '+(String(cur)===String(o)?'on':'')+'" data-a="'+act+'" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';}
 
-function vHome(){var s=st.settings,done=doneThisWeek(),ws=weekStart(),cw=st.hist.filter(function(h){return h.type==='c'&&isoMs(h.date)>=ws;}).length,all=allSessLite(),last=all[all.length-1];
+function vHome(){var s=st.settings,done=doneThisWeek(),ws=weekStart(),cw=visitsThisWeek(),all=allSessLite(),last=all[all.length-1];
  var h='<div class="hero">'+cat(84,'bob')+'<div><div class="brand">IAP</div><div class="muted tiny">Iron Anchor Protocol. Strug is watching.</div></div></div>';
  h+=segBtns('place',s.place,[['gym','Club 4 gym'],['home','Home']]);
- h+='<div class="card"><div class="row" style="justify-content:space-between"><b>This week</b><span class="dots">'+[0,1,2].map(function(i){return '<span class="'+(i<done.length?'done':'')+'"></span>';}).join('')+'</span></div><div class="muted">'+Math.min(done.length,3)+' of 3 weights'+(done.length>3?' (plus a bonus!)':'')+(cw?', '+cw+' cardio':'')+'</div>'+(last?'<div class="tiny muted">Last workout: '+esc(DAYS[last.day].name)+', '+fmtDate(last.date)+' ('+daysAgo(last.date)+')</div>':'')+'</div>';
+ h+='<div class="card"><div class="row" style="justify-content:space-between"><b>This week</b><span class="dots">'+[0,1,2].map(function(i){return '<span class="'+(i<done.length?'done':'')+'"></span>';}).join('')+'</span></div><div class="muted">'+Math.min(done.length,3)+' of 3 weights'+(done.length>3?' (plus a bonus!)':'')+(cw?', '+cw+(cw===1?' visit':' visits'):'')+'</div>'+(last?'<div class="tiny muted">Last workout: '+esc(DAYS[last.day].name)+', '+fmtDate(last.date)+' ('+daysAgo(last.date)+')</div>':'')+'</div>';
  if(st.live)h+='<button class="btn" data-a="resume">Resume '+esc(DAYS[st.live.day].name)+'</button>';
  h+='<button class="btn" data-a="go" data-v="wday">Weights</button><button class="btn alt" data-a="cstart">Cardio</button>';
  h+='<div class="row"><button class="btn small alt" data-a="go" data-v="trends">Trends and history</button><button class="btn small alt" data-a="go" data-v="settings">Settings</button></div>';
@@ -379,7 +381,7 @@ function vFinish(){var F=st.lastFinish||{},h='<div class="center">'+cat(170,'bob
  if(F.kind==='w'){h+='<h2>'+esc(F.name)+' done</h2><p>'+F.done+' exercises in '+F.mins+(F.mins===1?' minute.':' minutes.')+' You lifted <b>'+Math.round(U()==='kg'?F.total/LB:F.total).toLocaleString()+' '+uName()+'</b> in total.</p><ul class="list">'+(F.stats||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p><b>'+esc(F.strug)+'</b></p>';}
  else if(F.kind==='c'){h+='<h2>'+esc(F.name)+' done</h2><p>'+(F.mins?F.mins+' minutes logged.':'Logged.')+'</p><p><b>'+esc(F.strug)+'</b></p>';}
  h+='</div>';if(F.next)h+='<div class="card"><b>Next:</b> '+esc(F.next)+'</div>';
- h+='<div class="callout">Stop your watch workout if you started one.</div><button class="btn" data-a="go" data-v="home">Home</button>';return h;}
+ h+='<button class="btn alt" data-a="cstart">Add some cardio to this visit</button><div class="callout">Stop your watch workout if you started one.</div><button class="btn" data-a="go" data-v="home">Done, go home</button>';return h;}
 
 /* ---------- cardio views ---------- */
 function score(m,a){var s=0,I=m.int;
@@ -427,7 +429,8 @@ function vTrends(){var h=top('Trends and history','home'),any=false;
  ids.forEach(function(id){var r=insights(id);if(!r.sess.length)return;any=true;var ex=byId(id),t=ltype(ex,r.sess[0].h.place);
   h+='<div class="card"><h2>'+esc(ex.name)+'</h2>'+spark(r.sess.map(function(z){return toDisp(z.work[z.work.length-1].w,t);}))+'<ul class="list">'+r.out.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><details><summary>Sessions</summary><ul class="list tiny">'+r.sess.slice(-8).reverse().map(function(z){return '<li>'+fmtDate(z.h.date)+': '+esc(wLabel(z.work[z.work.length-1].w,ltype(ex,z.h.place)))+', reps '+z.work.map(function(x){return x.reps;}).join(', ')+(z.s.fb&&z.s.fb.hard?', '+esc(z.s.fb.hard):'')+(z.s.fb&&z.s.fb.conf?', '+esc(z.s.fb.conf):'')+'</li>';}).join('')+'</ul></details></div>';});
  if(!any)h+='<div class="card center">'+cat(90,'mid')+'<p>Trends appear after your first workout in the app. Strug is waiting.</p></div>';
- var recent=st.hist.slice(-15).reverse();if(recent.length){h+='<div class="card"><h2>Recent</h2><ul class="list">'+recent.map(function(x){return '<li>'+fmtDate(x.date)+': '+(x.type==='w'?esc(DAYS[x.day].name)+' ('+x.segs.filter(function(s){return !s.skipped&&s.sets.some(function(y){return y.kind==='work';});}).length+' exercises)':esc(MBY[x.mach].name)+(x.vals.dur?', '+esc(x.vals.dur)+' min':''))+(x.place==='home'?' at home':'')+'</li>';}).join('')+'</ul></div>';}
+ var groups=[];st.hist.slice(-30).forEach(function(x){var v=x.visit||x.id,g=groups[groups.length-1];var label=x.type==='w'?DAYS[x.day].name:MBY[x.mach].name+(x.vals.dur?' '+x.vals.dur+' min':'');if(g&&g.v===v)g.items.push(label);else groups.push({v:v,date:x.date,place:x.place,items:[label]});});
+ if(groups.length){h+='<div class="card"><h2>Recent visits</h2><ul class="list">'+groups.slice(-12).reverse().map(function(g){return '<li>'+fmtDate(g.date)+(g.place==='home'?' at home':'')+': '+esc(g.items.join(' + '))+'</li>';}).join('')+'</ul></div>';}
  return h;}
 
 /* ---------- settings ---------- */
@@ -458,7 +461,7 @@ function cur(){return st.live.segs[st.live.i];}
 function enterSeg(i){var L=st.live;L.i=i;var s=L.segs[i],ex=byId(s.ex);s.warm=warmups(ex,L.place,s.w);L.warmI=0;L.phase=s.warm.length?'warm':'set';ui.reps=null;ui.info=false;ui.skipAsk=false;ui.fb={};}
 function nextSeg(){var L=st.live;if(L.i+1<L.segs.length)enterSeg(L.i+1);else finishW();}
 function finishW(){var L=st.live;L.end=Date.now();if(!L.start)L.start=L.end;
- var h={id:L.id,type:'w',day:L.day,place:L.place,date:L.date,start:L.start,end:L.end,segs:L.segs.map(function(s){var work=s.sets.filter(function(x){return x.kind==='work';});return {slot:s.slot,ex:s.ex,w:s.w,nSets:s.nSets,reps:s.reps,sets:s.sets,fb:s.fb,skipped:s.skipped||!work.length,swapped:s.swapped};})};
+ var h={id:L.id,visit:visitFor(L.place,L.start||L.end),type:'w',day:L.day,place:L.place,date:L.date,start:L.start,end:L.end,segs:L.segs.map(function(s){var work=s.sets.filter(function(x){return x.kind==='work';});return {slot:s.slot,ex:s.ex,w:s.w,nSets:s.nSets,reps:s.reps,sets:s.sets,fb:s.fb,skipped:s.skipped||!work.length,swapped:s.swapped};})};
  st.hist.push(h);var r=rowsForSession(h);st.outbox=st.outbox.concat(r.rows);
  var nd=suggestDay(),nx=new Date(Date.now()+(doneThisWeek().length>=3?2:1)*DAY);
  st.lastFinish={kind:'w',name:DAYS[L.day].name,total:r.total,done:r.done,mins:Math.max(1,Math.round((L.end-L.start)/60000)),stats:statsFor(r.total),strug:pick(STRUGLINES),next:DAYS[nd].name+', how about '+nx.toLocaleDateString('en-US',{weekday:'long'})+'?'};
@@ -526,7 +529,7 @@ function act(a,v,el){audio();var L=st.live,s,ex,t;
 function keepNote(){var el=document.getElementById('fbnote');if(el)ui.fb.note=el.value;}
 function keepC(){var C=ui.c;document.querySelectorAll('[data-in="cval"]').forEach(function(i){C.vals[i.dataset.k]=i.value.trim();});var n=document.getElementById('cnote');if(n)C.fb.note=n.value;}
 function saveCardio(){var C=ui.c,m=MBY[C.mach],vals={};Object.keys(C.vals).forEach(function(k){if(C.vals[k]!=='')vals[k]=C.vals[k];});
- var rec={id:uid(),type:'c',date:iso(),place:st.settings.place,mach:m.id,vals:vals,rpe:C.rpe,fb:{hard:C.fb.hard||'',conf:C.fb.conf||'',note:C.fb.note||''},answers:C.answers||null,end:Date.now()};
+ var rec={id:uid(),visit:visitFor(st.settings.place,Date.now()),type:'c',date:iso(),place:st.settings.place,mach:m.id,vals:vals,rpe:C.rpe,fb:{hard:C.fb.hard||'',conf:C.fb.conf||'',note:C.fb.note||''},answers:C.answers||null,end:Date.now()};
  st.hist.push(rec);st.outbox.push(rowForCardio(rec));
  st.lastFinish={kind:'c',name:m.name,mins:vals.dur||'',strug:m.recovery?'Strug fully supports lying down. It is her main hobby.':pick(CARDIOLINES),next:'Weights: '+DAYS[suggestDay()].name+'.'};
  ui.c=null;ui.route='finish';save();flush();}
