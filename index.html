@@ -53,6 +53,11 @@ label.check{display:flex;gap:10px;align-items:center;font-weight:500;margin:8px 
 .iap{font-size:clamp(54px,17vw,86px);font-weight:900;color:var(--accent);line-height:.95;text-transform:uppercase;margin:12px 0}
 .list{list-style:none;padding:0;margin:8px 0}.list li{padding:9px 0;border-bottom:1px solid var(--line)}.list li:last-child{border-bottom:0}
 details{margin:10px 0}details summary{cursor:pointer;color:var(--muted);padding:6px 0}
+.switch{display:flex;background:var(--soft);border:2px solid var(--line);border-radius:999px;padding:3px;flex:none}.switch button{min-height:38px;min-width:58px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:800}.switch button.on{background:var(--accent);color:var(--accent-ink)}
+.weekcard{cursor:pointer}.weekcard:focus-visible{outline:3px solid var(--accent)}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px;text-align:center}.stats3>div{background:var(--soft);border-radius:14px;padding:10px 4px}.num{font-size:34px;font-weight:900;line-height:1;color:var(--accent)}.num small{font-size:17px;color:var(--muted);font-weight:700}.lbl{font-size:14px;color:var(--muted);margin-top:4px}
+.funline{background:#2a2335;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:15px}
+.visit{margin-top:8px}
 .spark{width:100%;height:60px;color:var(--accent);margin:6px 0}
 @media (prefers-reduced-motion:no-preference){.bob{animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-8px)}}.btn:active,.chip:active{transform:scale(.98)}}
 </style>
@@ -187,6 +192,7 @@ var SEEDSESS=[{date:'2026-12-30',day:'squat',press:'bench'}];
 /* ---------- cardio ---------- */
 var MACH=[
  {id:'run',name:'Treadmill run or jog',at:['gym','home'],f:['dur','dist','speed','incline','hr','cal'],seated:0,impact:2,int:3,screen:1,back:1,plan:'Walk 5 minutes to warm up, then jog at a pace where you can just about talk.'},
+ {id:'walk',name:'Treadmill walk',at:['gym','home'],f:['dur','dist','speed','incline','hr','cal'],seated:0,impact:1,int:1,screen:3,back:1,plan:'Brisk flat walk, about 3 to 3.5 mph. Easy to watch a show.'},
  {id:'incline',name:'Treadmill incline walk',at:['gym','home'],f:['dur','dist','speed','incline','hr','cal'],seated:0,impact:1,int:2,screen:3,back:1,plan:'About 3 mph, incline 8 to 12. Hands off the rails if you can.'},
  {id:'ellip',name:'Elliptical cross-trainer',at:['gym'],f:['dur','dist','level','incline','hr','cal'],seated:0,impact:0,int:2,screen:2,back:1,plan:'Steady pace, a level where you are breathing harder but could still chat.'},
  {id:'stairs',name:'Stair climber',at:['gym'],f:['dur','level','floors','hr','cal'],seated:0,impact:1,int:3,screen:1,back:1,plan:'Two easy minutes, then build. Light hands on the rails only.'},
@@ -223,6 +229,7 @@ if(!st||st.v!==1)st=defState();
 var saveFailed=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));saveFailed=false;}catch(e){saveFailed=true;}}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+if(st.live&&st.live.place&&st.live.place!==st.settings.place)st.settings.place=st.live.place;
 var ui={route:st.live?'workout':'home',reps:null,fb:{},info:false,menu:false,skipAsk:false,discardAsk:false,c:null,eqPlace:null,msg:''};
 
 /* ---------- units ---------- */
@@ -312,16 +319,49 @@ function top(title,back){return '<div class="top"><span class="row">'+(back?'<bu
 function segBtns(act,cur,opts){return '<div class="seg">'+opts.map(function(o){return '<button data-a="'+act+'" data-v="'+o[0]+'" class="'+(String(cur)===String(o[0])?'on':'')+'">'+esc(o[1])+'</button>';}).join('')+'</div>';}
 function chips(act,cur,opts){return '<div class="chips">'+opts.map(function(o){return '<button class="chip '+(String(cur)===String(o)?'on':'')+'" data-a="'+act+'" data-v="'+esc(o)+'">'+esc(o)+'</button>';}).join('')+'</div>';}
 
-function vHome(){var s=st.settings,done=doneThisWeek(),ws=weekStart(),cw=visitsThisWeek(),all=allSessLite(),last=all[all.length-1];
- var h='<div class="hero">'+cat(84,'bob')+'<div><div class="brand">IAP</div><div class="muted tiny">Iron Anchor Protocol. Strug is watching.</div></div></div>';
- h+=segBtns('place',s.place,[['gym','Club 4 gym'],['home','Home']]);
- h+='<div class="card"><div class="row" style="justify-content:space-between"><b>This week</b><span class="dots">'+[0,1,2].map(function(i){return '<span class="'+(i<done.length?'done':'')+'"></span>';}).join('')+'</span></div><div class="muted">'+Math.min(done.length,3)+' of 3 weights'+(done.length>3?' (plus a bonus!)':'')+(cw?', '+cw+(cw===1?' visit':' visits'):'')+'</div>'+(last?'<div class="tiny muted">Last workout: '+esc(DAYS[last.day].name)+', '+fmtDate(last.date)+' ('+daysAgo(last.date)+')</div>':'')+'</div>';
+function vHome(){var s=st.settings,W=weekInfo(),all=allSessLite(),last=all[all.length-1];
+ var h='<div class="hero">'+cat(84,'bob')+'<div style="flex:1"><div class="brand">IAP</div><div class="muted tiny">Strug is watching.</div></div>'+placeSwitch()+'</div>';
+ if(ui.placeAsk)h+='<div class="card"><p><b>Are you sure you want to toggle?</b> This will clear any in-progress workouts.</p><div class="row"><button class="btn small danger" data-a="placeYes">Yes, switch to '+(ui.placeAsk==='gym'?'the gym':'home')+'</button><button class="btn small alt" data-a="placeNo">No</button></div></div>';
+ h+='<div class="card weekcard" data-a="go" data-v="week" role="button" tabindex="0"><div class="row" style="justify-content:space-between"><b>This week</b><span class="tiny muted">Summary &#8250;</span></div>'+statGrid(W)+(W.notes.length?'<div class="funline">'+W.notes.map(esc).join('<br>')+'</div>':'')+(last?'<div class="tiny muted" style="margin-top:8px">Last workout: '+esc(DAYS[last.day].name)+', '+fmtDate(last.date)+' ('+daysAgo(last.date)+')</div>':'')+'</div>';
  if(st.live)h+='<button class="btn" data-a="resume">Resume '+esc(DAYS[st.live.day].name)+(st.live.place==='gym'?' at the gym':' at home')+'</button>';
  h+='<button class="btn" data-a="go" data-v="wday">Weights</button><button class="btn alt" data-a="cstart">Cardio</button>';
  h+='<div class="row"><button class="btn small alt" data-a="go" data-v="trends">Trends and history</button><button class="btn small alt" data-a="go" data-v="settings">Settings</button></div>';
  if(!s.sheet)h+='<p class="tiny muted center">Google Sheet not connected yet. Everything is saved on this phone. Connect it in Settings.</p>';
  else if(st.outbox.length)h+='<p class="tiny muted center">'+st.outbox.length+' rows waiting to send to your sheet.</p>';
  if(saveFailed)h+='<p class="tiny warn center">Saving on this phone failed. Download a backup in Settings.</p>';
+ return h;}
+
+
+function placeSwitch(){var p=st.settings.place;return '<div class="switch" role="group" aria-label="Where are you training">'+[['gym','Gym'],['home','Home']].map(function(o){return '<button data-a="place" data-v="'+o[0]+'" class="'+(p===o[0]?'on':'')+'" aria-pressed="'+(p===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>';}
+function sessTotal(h){return rowsForSession(h).total;}
+function fmtMins(m){m=Math.round(m);if(m<60)return m+' min';return Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'');}
+function activeDates(){var d={};SEEDSESS.forEach(function(x){d[x.date]=1;});st.hist.forEach(function(h){d[h.date]=1;});return d;}
+function streak(){var d=activeDates(),n=0,t=new Date();t.setHours(12,0,0,0);if(!d[iso(t)])t=new Date(t.getTime()-DAY);while(d[iso(t)]){n++;t=new Date(t.getTime()-DAY);}return n;}
+function weekInfo(offset){var ws=weekStart()-(offset||0)*7*DAY,we=ws+7*DAY,inW=function(ms){return ms>=ws&&ms<we;};
+ var items=st.hist.filter(function(h){return inW(h.end||isoMs(h.date));}),seeds=SEEDSESS.filter(function(x){return inW(isoMs(x.date));});
+ var weights=items.filter(function(h){return h.type==='w';}),cardio=items.filter(function(h){return h.type==='c'&&!MBY[h.mach].recovery;});
+ var v={};items.forEach(function(h){v[h.visit||h.id]=1;});seeds.forEach(function(x){v['seed'+x.date]=1;});
+ var mins=0,lifted=0,dist=0;weights.forEach(function(h){mins+=((h.end||0)-(h.start||h.end||0))/60000;lifted+=sessTotal(h);});cardio.forEach(function(c){mins+=parseFloat(c.vals.dur)||0;dist+=parseFloat(c.vals.dist)||0;});
+ var W={ws:ws,items:items,weights:weights.length+seeds.length,cardio:cardio.length,visits:Object.keys(v).length,mins:mins,lifted:lifted,dist:dist,notes:[]};
+ if(offset)return W;
+ var sk=streak();if(sk>=2)W.notes.push(sk+' days in a row. Strug is taking notes.');
+ if(W.weights>=3)W.notes.push('Weekly weights goal done!');
+ if(mins>=1)W.notes.push(fmtMins(mins)+' of training this week'+(dist>=0.5?', '+(Math.round(dist*10)/10)+' miles covered':'')+'.');
+ if(lifted>=10){var things=THINGS.filter(function(x){return x[3]&&lifted/x[2]>=1.5;}),th=things[Math.floor(ws/DAY/7)%Math.max(1,things.length)];if(th)W.notes.push(Math.round(U()==='kg'?lifted/LB:lifted).toLocaleString()+' '+uName()+' lifted, about '+Math.round(lifted/th[2])+' '+th[1]+'.');}
+ if(!W.notes.length)W.notes.push(W.items.length||seeds.length?'Good start. Strug approves.':'Fresh week. Strug believes in you.');
+ W.notes=W.notes.slice(0,3);return W;}
+function statGrid(W){return '<div class="stats3"><div><div class="num">'+W.weights+'<small>/3</small></div><div class="lbl">Weights</div></div><div><div class="num">'+W.cardio+'</div><div class="lbl">Cardio</div></div><div><div class="num">'+W.visits+'</div><div class="lbl">'+(W.visits===1?'Visit':'Visits')+'</div></div></div>';}
+function vWeek(){var W=weekInfo(),P=weekInfo(1),h=top('This week','home');
+ h+='<div class="card">'+statGrid(W)+'<div class="funline">'+W.notes.map(esc).join('<br>')+'</div><p class="tiny muted">Last week: '+P.weights+' weights, '+P.cardio+' cardio, '+P.visits+(P.visits===1?' visit':' visits')+(P.mins>=1?', '+fmtMins(P.mins):'')+'.</p></div>';
+ var today=iso();for(var i=0;i<7;i++){var day=iso(new Date(W.ws+i*DAY+12*3600e3));if(day>today)break;
+  var its=W.items.filter(function(x){return x.date===day;}),seed=SEEDSESS.filter(function(x){return x.date===day;});
+  h+='<div class="card daycard"><div class="row" style="justify-content:space-between"><b>'+fmtDate(day)+'</b>'+(day===today?'<span class="pill">Today</span>':'')+'</div>';
+  if(!its.length&&!seed.length){h+='<div class="muted">Rest day'+(day===today?' so far':'')+'</div></div>';continue;}
+  seed.forEach(function(x){h+='<div>'+esc(DAYS[x.day].name)+' <span class="tiny muted">(logged before the app)</span></div>';});
+  var groups=[];its.forEach(function(x){var v=x.visit||x.id,g=groups[groups.length-1];if(g&&g.v===v)g.items.push(x);else groups.push({v:v,place:x.place,items:[x]});});
+  groups.forEach(function(g,gi){h+='<div class="visit"><div class="tiny muted">'+(groups.length>1?'Visit '+(gi+1)+', ':'')+(g.place==='gym'?'Gym':'Home')+'</div><ul class="list">'+g.items.map(function(x){if(x.type==='w'){var n=x.segs.filter(function(s){return !s.skipped&&s.sets.some(function(y){return y.kind==='work';});}).length,t=sessTotal(x);return '<li><b>'+esc(DAYS[x.day].name)+'</b><br><span class="tiny muted">'+fmtMins(((x.end||0)-(x.start||x.end||0))/60000)+', '+n+' exercises'+(t>=1?', '+Math.round(U()==='kg'?t/LB:t).toLocaleString()+' '+uName():'')+'</span></li>';}
+   var m=MBY[x.mach],bits=[];if(x.vals.dur)bits.push(x.vals.dur+' min');if(x.vals.dist)bits.push(x.vals.dist+' mi');if(x.vals.distm)bits.push(x.vals.distm+' m');if(x.rpe)bits.push('effort '+x.rpe+'/10');return '<li><b>'+esc(m.name)+'</b>'+(bits.length?'<br><span class="tiny muted">'+esc(bits.join(', '))+'</span>':'')+'</li>';}).join('')+'</ul></div>';});
+  h+='</div>';}
  return h;}
 
 function vWday(){var sug=suggestDay(),done=doneThisWeek(),place=st.settings.place;
@@ -452,7 +492,7 @@ function vSettings(){var s=st.settings,h=top('Settings','home'),ep=ui.eqPlace||s
 var lastKey='';
 function render(){var h;
  if(ui.route==='workout'&&!st.live)ui.route='home';
- if(ui.route==='home')h=vHome();else if(ui.route==='wday')h=vWday();else if(ui.route==='workout')h=vWorkout();else if(ui.route==='finish')h=vFinish();else if(ui.route==='cardio')h=vCardio();else if(ui.route==='trends')h=vTrends();else if(ui.route==='settings')h=vSettings();else h=vHome();
+ if(ui.route==='home')h=vHome();else if(ui.route==='wday')h=vWday();else if(ui.route==='workout')h=vWorkout();else if(ui.route==='finish')h=vFinish();else if(ui.route==='cardio')h=vCardio();else if(ui.route==='trends')h=vTrends();else if(ui.route==='settings')h=vSettings();else if(ui.route==='week')h=vWeek();else h=vHome();
  app.innerHTML=h;var key=ui.route+'|'+(st.live?st.live.phase+st.live.i+st.live.warmI:'')+'|'+(ui.c?ui.c.step:'')+(ui.menu?'m':'');
  if(key!==lastKey){window.scrollTo(0,0);lastKey=key;}wantWake();}
 
@@ -468,8 +508,10 @@ function finishW(){var L=st.live;L.end=Date.now();if(!L.start)L.start=L.end;
  st.live=null;ui.menu=false;ui.discardAsk=false;ui.route='finish';save();flush();}
 function act(a,v,el){audio();var L=st.live,s,ex,t;
  switch(a){
- case 'go':ui.route=v;ui.msg='';ui.discardAsk=false;if(v==='settings')ui.eqPlace=null;break;
- case 'place':st.settings.place=v;if(st.live&&!st.live.start)st.live=null;break;
+ case 'go':ui.route=v;ui.msg='';ui.discardAsk=false;ui.placeAsk=null;if(v==='settings')ui.eqPlace=null;break;
+ case 'place':if(v===st.settings.place){ui.placeAsk=null;break;}if(st.live&&st.live.start){ui.placeAsk=v;break;}st.live=null;st.settings.place=v;ui.placeAsk=null;break;
+ case 'placeYes':st.live=null;st.settings.place=ui.placeAsk;ui.placeAsk=null;break;
+ case 'placeNo':ui.placeAsk=null;break;
  case 'cancelPlan':st.live=null;ui.route='wday';break;
  case 'discardRestart':st.live=null;ui.route='wday';break;
  case 'resume':ui.route='workout';break;
