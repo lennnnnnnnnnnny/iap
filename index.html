@@ -170,6 +170,10 @@ X('twist','Medicine ball Russian twist, feet down','abs','b','total',{reps:20,re
 X('plank','Plank','abs','b','bw',{reps:30,timed:1,rest:'abs',mus:'Whole core.',str:'Bracing endurance for heavy sets.',cue:'Squeeze glutes, ribs down, breathe.'});
 X('slams','Medicine ball slams','abs','b','total',{reps:12,rest:'abs',start:10,mus:'Abs, shoulders and lats.',str:'Fun, explosive core work.',cue:'Reach tall, slam hard, exhale loudly.'});
 X('declinesit','Decline bench sit-up','abs','g','bw',{reps:10,rest:'abs',mus:'Abs.',str:'Harder sit-ups with the bench doing the work.',cue:'Feet hooked, curl up, slow lower.'});
+X('pallof','Pallof press','abs','h','peg',{retired:1,reps:10,rest:'abs',mus:'Core, resisting rotation.',str:'Retired: one side then switch.',cue:''});
+X('woodchop','Cable woodchops','abs','h','peg',{retired:1,reps:10,rest:'abs',mus:'Obliques and core.',str:'Retired: one side then switch.',cue:''});
+X('suitcase','Suitcase carry','wild','h','kb',{retired:1,reps:40,timed:1,mus:'Grip and side core.',str:'Retired: one side then switch.',cue:''});
+X('revcablefly','Reverse cable fly, both cables','wild','h','peg',{retired:1,reps:12,mus:'Rear shoulders.',str:'Rear shoulder health.',cue:''});
 var BYID={};EX.forEach(function(e){BYID[e.id]=e;});
 function byId(id){return BYID[id];}
 function per(v,place){return (v&&typeof v==='object')?v[place]:v;}
@@ -253,6 +257,8 @@ try{st=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){st=null;}
 if(!st||st.v!==1)st=defState();
 (function fill(){var d=defState();Object.keys(d).forEach(function(k){if(st[k]===undefined)st[k]=d[k];});Object.keys(d.settings).forEach(function(k){if(st.settings[k]===undefined)st.settings[k]=d.settings[k];});})();
 var saveFailed=false;
+function seedsOff(){SEED={};SEEDCOUNT={};SEEDSESS=[];}
+if(st.imported)seedsOff();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));saveFailed=false;}catch(e){saveFailed=true;}}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 if(st.live&&st.live.place&&st.live.place!==st.settings.place)st.settings.place=st.live.place;
@@ -284,10 +290,10 @@ function lastFor(exId,place){var ex=byId(exId),t=ltype(ex,place),free=['bar','to
  var sd=SEED[place+'|'+exId];if(sd)return Object.assign({seed:1,place:place},sd);if(alt)return alt;var op=place==='gym'?'home':'gym',so=SEED[op+'|'+exId];if(free&&so)return Object.assign({seed:1,place:op},so);return null;}
 function doneCount(id){var n=SEEDCOUNT[id]?SEEDCOUNT[id][0]:0;wSess().forEach(function(h){h.segs.forEach(function(s){if(s.ex===id&&!s.skipped&&s.sets.some(function(x){return x.kind==='work';}))n++;});});return n;}
 function lastDone(id){var t=SEEDCOUNT[id]?isoMs(SEEDCOUNT[id][1]):0;wSess().forEach(function(h){h.segs.forEach(function(s){if(s.ex===id&&!s.skipped)t=Math.max(t,isoMs(h.date));});});return t;}
-function cands(slot,place){return EX.filter(function(e){return e.slot===slot&&e.at.indexOf(place)>=0&&st.settings.off[place].indexOf(e.id)<0;});}
+function cands(slot,place){return EX.filter(function(e){return !e.retired&&e.slot===slot&&e.at.indexOf(place)>=0&&st.settings.off[place].indexOf(e.id)<0;});}
 function rank(slot,place){var now=isoMs(iso());var c=cands(slot,place).map(function(e){var l=lastDone(e.id);return {id:e.id,last:l,recent:l&&(now-l)<14*DAY?1:0,n:doneCount(e.id),r:Math.random()};});
  c.sort(function(a,b){return (a.recent-b.recent)||(a.recent?a.last-b.last:((a.n-b.n)||(a.r-b.r)));});return c.map(function(x){return x.id;});}
-function lastPress(){var w=wSess();for(var i=w.length-1;i>=0;i--){for(var j=0;j<w[i].segs.length;j++){var s=w[i].segs[j];if((s.slot==='bench'||s.slot==='ohp')&&!s.skipped)return s.slot;}}return SEEDSESS[SEEDSESS.length-1].press;}
+function lastPress(){var w=wSess();for(var i=w.length-1;i>=0;i--){for(var j=0;j<w[i].segs.length;j++){var s=w[i].segs[j];if((s.slot==='bench'||s.slot==='ohp')&&!s.skipped)return s.slot;}}return SEEDSESS.length?SEEDSESS[SEEDSESS.length-1].press:'bench';}
 function weekStart(){var d=new Date();d.setHours(0,0,0,0);return d.getTime()-((d.getDay()+6)%7)*DAY;}
 function allSessLite(){return SEEDSESS.map(function(s){return {date:s.date,day:s.day,end:isoMs(s.date)};}).concat(wSess().map(function(h){return {date:h.date,day:h.day,end:h.end};}));}
 function doneThisWeek(){var ws=weekStart();return allSessLite().filter(function(h){return h.end>=ws;}).map(function(h){return h.day;});}
@@ -570,9 +576,9 @@ function vSettings(){var s=st.settings,h=top('Settings','home'),ep=ui.eqPlace||s
  if(s.sheet){h+='<p class="tiny">'+(st.outbox.length?st.outbox.length+' rows waiting.':'All caught up.')+(st.lastSync?' Last sent '+clock(st.lastSync)+' on '+fmtDate(iso(new Date(st.lastSync)))+'.':'')+'</p>'+(st.syncErr?'<p class="tiny warn">'+esc(st.syncErr)+'</p>':'')+'<div class="row"><button class="btn small alt" data-a="sheetTest">Send a test row</button><button class="btn small alt" data-a="sheetSend">Send now</button></div><button class="btn quiet" data-a="sheetResend">Resend everything</button>';}
  h+='<p class="tiny muted">The app cannot see whether the sheet accepted a row, so check the sheet after the test.</p></div>';
  h+='<div class="card"><h2>Equipment</h2>'+segBtns('eqPlace',ep,[['gym','Club 4 gym'],['home','Home']])+'<p class="tiny muted">Untick anything that is not there or that you never want picked.</p>';
- ['squat','deadlift','bench','ohp','funbig','pull','wild','abs'].forEach(function(sl){var list=EX.filter(function(e){return e.slot===sl&&e.at.indexOf(ep)>=0;});if(!list.length)return;h+='<details><summary>'+esc(SLOTNAME[sl])+'</summary>'+list.map(function(e){return '<label class="check"><input type="checkbox" data-in="equip" data-id="'+e.id+'"'+(s.off[ep].indexOf(e.id)<0?' checked':'')+'> '+esc(e.name)+'</label>';}).join('')+'</details>';});
+ ['squat','deadlift','bench','ohp','funbig','pull','wild','abs'].forEach(function(sl){var list=EX.filter(function(e){return !e.retired&&e.slot===sl&&e.at.indexOf(ep)>=0;});if(!list.length)return;h+='<details><summary>'+esc(SLOTNAME[sl])+'</summary>'+list.map(function(e){return '<label class="check"><input type="checkbox" data-in="equip" data-id="'+e.id+'"'+(s.off[ep].indexOf(e.id)<0?' checked':'')+'> '+esc(e.name)+'</label>';}).join('')+'</details>';});
  h+='</div>';
- h+='<div class="card"><h2>Backup</h2><p class="tiny muted">Everything lives on this phone. Download a backup now and then.</p><button class="btn small alt" data-a="backup">Download backup</button><label class="btn small alt filebtn">Restore from backup<input type="file" accept=".json,application/json" data-in="restore" hidden></label><button class="btn small alt" data-a="csv">Download sets as CSV</button>'+(ui.msg?'<p class="tiny">'+esc(ui.msg)+'</p>':'')+'</div><p class="tiny muted center">IAP version '+VERSION+'</p>';
+ h+='<div class="card"><h2>Backup</h2><p class="tiny muted">Everything lives on this phone. Download a backup now and then.</p><button class="btn small alt" data-a="backup">Download backup</button><label class="btn small alt filebtn">Restore from backup<input type="file" accept=".json,application/json" data-in="restore" hidden></label><button class="btn small alt" data-a="csv">Download sets as CSV</button><label class="btn small alt filebtn">Import past workouts<input type="file" accept=".json,application/json" data-in="importHist" hidden></label>'+(ui.msg?'<p class="tiny">'+esc(ui.msg)+'</p>':'')+'</div><p class="tiny muted center">IAP version '+VERSION+'</p>';
  return h;}
 
 var lastKey='';
@@ -677,6 +683,9 @@ app.addEventListener('change',function(e){var el=e.target,k=el.dataset.in;if(!k)
  else if(k==='restBig'){st.settings.restBig=+el.value;}
  else if(k==='restAcc'){st.settings.restAcc=+el.value;}
  else if(k==='equip'){var ep=ui.eqPlace||st.settings.place,off=st.settings.off[ep],id=el.dataset.id;if(el.checked)st.settings.off[ep]=off.filter(function(x){return x!==id;});else if(off.indexOf(id)<0)off.push(id);}
+ else if(k==='importHist'){var fh=el.files&&el.files[0];if(!fh)return;fh.text().then(function(txt){try{var d=JSON.parse(txt);if(!d||!d.iapHistory||!Array.isArray(d.sessions))throw new Error('not an IAP history file');
+  var have={};st.hist.forEach(function(h){have[h.id]=1;});var added=0;d.sessions.forEach(function(h){if(have[h.id])return;st.hist.push(h);added++;if(h.type==='w')st.outbox=st.outbox.concat(rowsForSession(h).rows);});
+  st.hist.sort(function(a,b){return (a.end||isoMs(a.date))-(b.end||isoMs(b.date));});st.imported=true;seedsOff();save();flush();ui.msg='Imported '+added+' past workouts'+(d.sessions.length-added?' ('+(d.sessions.length-added)+' were already here)':'')+'. They are on their way to your sheet.';}catch(err){ui.msg='That file did not work: '+err.message;}render();});return;}
  else if(k==='restore'){var f=el.files&&el.files[0];if(!f)return;f.text().then(function(txt){try{var d=JSON.parse(txt);if(!d||d.v!==1||!d.settings)throw new Error('not an IAP backup');st=d;save();ui.msg='Backup restored.';}catch(err){ui.msg='That file did not work: '+err.message;}render();});return;}
  else return;
  save();if(k!=='cmach'||true)render();});
