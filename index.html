@@ -58,6 +58,22 @@ details{margin:10px 0}details summary{cursor:pointer;color:var(--muted);padding:
 .stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px;text-align:center}.stats3>div{background:var(--soft);border-radius:14px;padding:10px 4px}.num{font-size:34px;font-weight:900;line-height:1;color:var(--accent)}.num small{font-size:17px;color:var(--muted);font-weight:700}.lbl{font-size:14px;color:var(--muted);margin-top:4px}
 .funline{background:#2a2335;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:15px}
 .visit{margin-top:8px}
+.pvtitle{font-size:32px;margin:6px 0 2px}.pvsub{margin:0 0 4px}.watch{margin:0 0 6px}
+.pv{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px 16px;margin:12px 0}
+.pvhead{display:flex;align-items:center;gap:10px}
+.n{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:15px;display:grid;place-items:center;flex:none}
+.slot{font-size:14px;color:var(--muted);font-weight:700}
+.mini{margin-left:auto;min-height:38px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:700}
+.pvname{font-size:22px;font-weight:800;line-height:1.2;margin:10px 0 8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.pill{display:inline-block;margin:0;padding:5px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:15px;font-weight:600}.pill.strong{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:800}
+.why{font-size:14px;color:var(--muted);line-height:1.45;margin-top:3px}.why b{color:var(--ink);margin-right:4px}
+.sticky{position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(transparent,var(--bg) 35%)}
+.nudge{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(124,140,255,.14);border:1px solid rgba(124,140,255,.45);color:#aab4ff;font-size:15px;font-weight:600;text-align:left}.nudge span{flex:1}
+.nudgex{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(124,140,255,.6);background:transparent;color:#aab4ff;font:inherit;font-size:14px;font-weight:700}
+.wwork{margin:6px 0 12px;padding-top:10px;border-top:1px solid var(--line)}
+.setlbl{font-size:30px;font-weight:900;color:var(--accent);letter-spacing:1px;margin-top:16px}
+.repbig{line-height:1;margin:2px 0 8px}.repn{font-size:clamp(96px,32vw,140px);font-weight:900;color:var(--ink);letter-spacing:-3px}.repu{font-size:34px;font-weight:800;color:var(--muted)}
+.btn.done{font-size:24px;min-height:64px}
 .spark{width:100%;height:60px;color:var(--accent);margin:6px 0}
 @media (prefers-reduced-motion:no-preference){.bob{animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-8px)}}.btn:active,.chip:active{transform:scale(.98)}}
 </style>
@@ -179,7 +195,7 @@ var SEED={
  'home|situps':{date:'2026-12-07',w:0,reps:[8,8,8],target:10},
  'home|pushups':{date:'2026-12-04',w:0,reps:[6,6,6],target:8},
  'gym|hacksquat':{date:'2026-12-30',w:35,reps:[8,8,8],target:8,fb:{hard:'Easy',note:'Planet Fitness machine. Club 4 sled may feel different.'}},
- 'gym|bbdl':{date:'2026-12-27',w:176.4,reps:[5,5,5],target:5,fb:{note:'80 kg in the UK gym.'}},
+ 'gym|bbdl':{date:'2026-12-27',w:175,reps:[5,5,5],target:5,fb:{note:'80 kg in the UK gym.'}},
  'gym|bbsquat':{date:'2026-12-15',w:105,reps:[5,5,5],target:5,fb:{note:'From home.'}},
  'gym|bench':{date:'2026-12-15',w:65,reps:[5,5,2],target:5,fb:{note:'From home.'}},
  'gym|sdbpress':{date:'2026-12-02',w:12,reps:[10,10,10],target:10,fb:{note:'From home. Ready for 15s.'}},
@@ -375,18 +391,17 @@ function lastBanner(seg,place){var ex=byId(seg.ex),t=ltype(ex,place),l=lastFor(s
  return '<div class="banner"><b>Last time</b> ('+fmtDate(l.date)+(l.place!==place?', at '+(l.place==='gym'?'the gym':'home'):'')+'): '+esc(wLabel(l.w,t))+', reps '+l.reps.join(', ')+(bits.length?'. '+bits.join(', '):'')+(l.fb&&l.fb.note?'<br><i>"'+esc(l.fb.note)+'"</i>':'')+'<div class="tiny muted">Saved from last time. Go up or down as you feel.</div></div>';}
 function planLine(seg,place){var ex=byId(seg.ex),t=ltype(ex,place);return seg.reps+(ex.timed?' sec':' reps')+' x '+seg.nSets+' sets'+(t==='bw'?'':', '+wLabel(seg.w,t));}
 
-function vPreview(){var L=st.live,h='<div class="top"><span class="row"><button class="iconbtn" data-a="cancelPlan" aria-label="Back">&#8592;</button>'+cat(36)+'<b>'+esc(DAYS[L.day].name)+'</b></span><span></span></div>';
- h+='<p class="muted">At '+(L.place==='gym'?'Club 4':'home')+'. Five parts, big lift first.</p>';
- h+='<div class="callout">Start your watch workout if you are wearing it.</div>';
- L.segs.forEach(function(s,i){var ex=byId(s.ex);
-  h+='<div class="card"><div class="tiny muted">'+(i+1)+'. '+esc(SLOTNAME[s.slot])+'</div>';
-  if(MAINSLOTS.indexOf(s.slot)>=0&&s.opts.length>1)h+='<select data-in="variant" data-i="'+i+'" aria-label="Choose the lift">'+s.opts.map(function(id){return '<option value="'+id+'"'+(id===s.ex?' selected':'')+'>'+esc(byId(id).name)+'</option>';}).join('')+'</select>';
-  else h+='<h2>'+esc(ex.name)+'</h2>';
-  h+='<div><b>'+esc(planLine(s,L.place))+'</b></div><div class="tiny"><b>Targets:</b> '+esc(ex.mus)+'</div><div class="tiny"><b>Builds:</b> '+esc(ex.str)+'</div>';
-  if(MAINSLOTS.indexOf(s.slot)<0&&s.opts.length>1)h+='<button class="btn small alt" data-a="swap" data-v="'+i+'">Choose something else</button>';
-  h+='</div>';});
- h+='<button class="btn" data-a="startW">Start workout</button>';return h;}
-
+function vPreview(){var L=st.live;
+ var h='<div class="top"><span class="row"><button class="iconbtn" data-a="cancelPlan" aria-label="Back">&#8592;</button>'+cat(36)+'</span><span></span></div>';
+ h+='<h1 class="pvtitle">'+esc(DAYS[L.day].name)+'</h1><p class="muted pvsub">'+(L.place==='gym'?'Club 4':'Home')+', 5 parts, big lift first</p>';
+ h+='<p class="tiny muted watch">Start your watch workout if you are wearing it.</p>';
+ L.segs.forEach(function(s,i){var ex=byId(s.ex),t=ltype(ex,L.place);
+  h+='<div class="pv"><div class="pvhead"><span class="n">'+(i+1)+'</span><span class="slot">'+esc(SLOTNAME[s.slot])+'</span>'+(s.opts.length>1?'<button class="mini" data-a="swap" data-v="'+i+'">Swap</button>':'')+'</div>';
+  h+='<div class="pvname">'+esc(ex.name)+'</div><div class="pills"><span class="pill">'+s.reps+(ex.timed?' sec':' reps')+' x '+s.nSets+' sets</span>'+(t==='bw'?'<span class="pill">Bodyweight</span>':'<span class="pill strong">'+esc(wLabel(s.w,t))+'</span>')+'</div>';
+  h+='<div class="why"><b>Targets</b> '+esc(ex.mus)+'</div><div class="why"><b>Builds</b> '+esc(ex.str)+'</div></div>';});
+ h+='<div class="sticky"><button class="btn" data-a="startW">Start workout</button></div>';return h;}
+function nudgeHtml(s,place){var ex=byId(s.ex),t=ltype(ex,place);if(t==='bw'||s.nudgeOff)return '';if(s.sets.some(function(x){return x.kind==='work';}))return '';var l=lastFor(s.ex,place);if(!l||Math.abs(l.w-s.w)>0.01)return '';
+ return '<div class="nudge"><span>Same weight as last time. Don\'t forget to go up if you\'re ready.</span><button class="nudgex" data-a="nudgeOff">Dismiss</button></div>';}
 function wTop(){var L=st.live;return '<div class="top"><span class="row">'+cat(36)+'<b>'+esc(DAYS[L.day].name)+'</b></span><span class="row"><span class="dots">'+L.segs.map(function(s,i){return '<span class="'+(i<L.i||s.skipped?'done':i===L.i?'cur':'')+'"></span>';}).join('')+'</span><button class="iconbtn" data-a="menu" aria-label="Workout menu">&#9776;</button></span></div>';}
 function vMenu(){var h=wTop()+'<div class="card"><h2>Workout menu</h2><button class="btn alt" data-a="menu">Back to the workout</button><button class="btn alt" data-a="pauseHome">Pause and go home</button><button class="btn alt" data-a="finishEarly">Finish now and save what I did</button>';
  h+=ui.discardAsk?'<p class="warn">This deletes today\'s workout. Sure?</p><button class="btn danger" data-a="discardYes">Yes, delete it</button><button class="btn quiet" data-a="menu">No, keep it</button>':'<button class="btn quiet" data-a="discardAsk">Delete this workout</button>';
@@ -395,7 +410,7 @@ function vMenu(){var h=wTop()+'<div class="card"><h2>Workout menu</h2><button cl
 function vWorkout(){var L=st.live;if(L.phase==='preview')return vPreview();if(ui.menu)return vMenu();
  var s=L.segs[L.i],ex=byId(s.ex),t=ltype(ex,L.place),h=wTop();
  if(L.phase==='warm'){var wu=s.warm[L.warmI];
-  return h+'<div class="card center">'+cat(90,'mid')+'<h2>'+esc(ex.name)+'</h2><p class="muted">Warm-up, not a working set</p><div class="big">Warm-up '+(L.warmI+1)+'</div><div class="wval">'+esc(wLabel(wu.w,t))+'</div><div class="muted">'+esc(plateText(ex,wu.w,L.place))+'</div><p><b>'+wu.reps+' reps</b></p><button class="btn" data-a="warmDone">Warm-up done</button><button class="btn quiet" data-a="skipWarm">Skip the rest of the warm-ups</button></div>';}
+  return h+'<div class="card center">'+cat(70,'mid')+'<h2>'+esc(ex.name)+'</h2><p class="muted" style="margin:2px 0 0">Warm-up, not a working set</p><div class="setlbl">WARM-UP '+(L.warmI+1)+'</div><div class="repbig"><span class="repn">'+wu.reps+'</span> <span class="repu">'+(wu.reps===1?'rep':'reps')+'</span></div><div class="wval">'+esc(wLabel(wu.w,t))+'</div><div class="muted">'+esc(plateText(ex,wu.w,L.place))+'</div>'+(L.warmI===0&&nudgeHtml(s,L.place)?'<div class="wwork"><div class="tiny muted">Working weight today</div><div class="wrow"><button class="wbtn" data-a="wDec" aria-label="Lighter">&minus;</button><div class="wval">'+esc(wLabel(s.w,t))+'</div><button class="wbtn" data-a="wInc" aria-label="Heavier">+</button></div>'+nudgeHtml(s,L.place)+'</div>':'')+'<button class="btn done" data-a="warmDone">Done!</button><button class="btn quiet" data-a="skipWarm">Skip the rest of the warm-ups</button></div>';}
  if(L.phase==='rest'){var left=(L.restEnd-Date.now())/1000,nxt=s.sets.filter(function(x){return x.kind==='work';}).length+1;
   return h+'<div class="card center">'+cat(150,'bob mid')+'<p class="muted">Rest</p><div class="timer '+(left<=0?'goodc':'')+'" id="tleft">'+(left>0?mmss(left):'0:00')+'</div>'+(left<=0?'<p class="goodc"><b>Go lift!</b></p>':'<p class="tiny muted">Ends at '+clock(L.restEnd)+'</p>')+'<p>Next: <b>SET '+nxt+'</b>, '+esc(wLabel(s.w,t))+'</p><div class="row"><button class="btn small alt" data-a="rest30">+30 sec</button><button class="btn small alt" data-a="restMinus">Minus 30</button></div><button class="btn" data-a="restSkip">Start next set</button></div>';}
  if(L.phase==='fb'){var f=ui.fb;
@@ -405,9 +420,9 @@ function vWorkout(){var L=st.live;if(L.phase==='preview')return vPreview();if(ui
  h+='<div class="card"><div class="tiny muted">'+esc(SLOTNAME[s.slot])+'</div><div class="row" style="justify-content:space-between"><h2>'+esc(ex.name)+'</h2><button class="iconbtn" data-a="info" aria-label="What this does">i</button></div>';
  if(ui.info)h+='<div class="tiny"><b>Targets:</b> '+esc(ex.mus)+'<br><b>Builds:</b> '+esc(ex.str)+'</div>';
  h+='<div class="muted">'+s.reps+(ex.timed?' sec':' reps')+' x '+s.nSets+' sets</div>'+lastBanner(s,L.place);
- if(t!=='bw')h+='<div class="wrow"><button class="wbtn" data-a="wDec" aria-label="Lighter">&minus;</button><div class="wval">'+esc(wLabel(s.w,t))+'</div><button class="wbtn" data-a="wInc" aria-label="Heavier">+</button></div><div class="center muted">'+esc(plateText(ex,s.w,L.place))+'</div>';
- h+='<div class="big center">SET '+setNo+'</div><div class="callout">'+esc(ex.cue)+'</div><p class="tiny muted">Rest after this set: '+mmss(restSec(ex))+'</p>';
- h+='<button class="btn" data-a="setDone">Set done, '+reps+(ex.timed?' sec':' reps')+'</button>';
+ if(t!=='bw')h+='<div class="wrow"><button class="wbtn" data-a="wDec" aria-label="Lighter">&minus;</button><div class="wval">'+esc(wLabel(s.w,t))+'</div><button class="wbtn" data-a="wInc" aria-label="Heavier">+</button></div><div class="center muted">'+esc(plateText(ex,s.w,L.place))+'</div>'+nudgeHtml(s,L.place);
+ h+='<div class="setlbl center">SET '+setNo+'</div><div class="repbig center"><span class="repn">'+reps+'</span> <span class="repu">'+(ex.timed?'sec':(reps===1?'rep':'reps'))+'</span></div>'+(ui.reps!=null&&ui.reps!==s.reps?'<div class="center tiny muted">Target was '+s.reps+'</div>':'')+'<div class="callout">'+esc(ex.cue)+'</div><p class="tiny muted">Rest after this set: '+mmss(restSec(ex))+'</p>';
+ h+='<button class="btn done" data-a="setDone">Done!</button>';
  var alts=[];for(var r=Math.max(0,s.reps-(ex.timed?20:5));r<=s.reps+(ex.timed?20:3);r+=(ex.timed?5:1))if(r!==s.reps)alts.push(r);
  h+='<details'+(ui.reps!=null?' open':'')+'><summary>Different number of '+(ex.timed?'seconds':'reps')+'?</summary>'+chips('reps',ui.reps,alts.concat([s.reps]).sort(function(a,b){return a-b;}))+'</details>';
  if(ui.skipAsk)h+='<div class="callout">How about a trimmed version: just one set? Even one set keeps the habit rolling.<div class="row"><button class="btn small" data-a="skipOne">OK, one set</button><button class="btn small alt" data-a="skipYes">Skip it</button></div></div>';
@@ -516,11 +531,12 @@ function act(a,v,el){audio();var L=st.live,s,ex,t;
  case 'discardRestart':st.live=null;ui.route='wday';break;
  case 'resume':ui.route='workout';break;
  case 'pickDay':st.live=buildPlan(v,st.settings.place);ui.route='workout';break;
- case 'swap':s=L.segs[+v];var idx=s.opts.indexOf(s.ex),nid=s.opts[(idx+1)%s.opts.length];var ns=makeSeg(s.slot,L.place,nid,s.opts);ns.swapped=s.swapped.concat([s.ex]);L.segs[+v]=ns;break;
+ case 'swap':s=L.segs[+v];var idx=s.opts.indexOf(s.ex),nid=s.opts[(idx+1)%s.opts.length];if(MAINSLOTS.indexOf(s.slot)>=0)st.settings.variant[L.place+'|'+s.slot]=nid;var ns=makeSeg(s.slot,L.place,nid,s.opts);ns.swapped=s.swapped.concat([s.ex]);L.segs[+v]=ns;break;
  case 'swapLive':s=cur();var i2=s.opts.indexOf(s.ex),n2=s.opts[(i2+1)%s.opts.length];var ns2=makeSeg(s.slot,L.place,n2,s.opts);ns2.swapped=s.swapped.concat([s.ex]);L.segs[L.i]=ns2;enterSeg(L.i);break;
  case 'startW':L.start=Date.now();enterSeg(0);break;
  case 'wDec':case 'wInc':s=cur();ex=byId(s.ex);t=ltype(ex,L.place);var st1=stepOf(t),dv=toDisp(s.w,t)+(a==='wInc'?st1:-st1);if(dv<0)dv=0;s.w=fromDisp(Math.round(dv*100)/100,t);if(L.phase==='warm'){s.warm=warmups(ex,L.place,s.w);if(L.warmI>=s.warm.length)L.phase='set';}break;
  case 'warmDone':s=cur();var wu=s.warm[L.warmI];s.sets.push({kind:'warm',n:L.warmI+1,w:wu.w,reps:wu.reps,target:wu.reps,t:Date.now()});L.warmI++;if(L.warmI>=s.warm.length)L.phase='set';break;
+ case 'nudgeOff':cur().nudgeOff=true;break;
  case 'skipWarm':L.phase='set';break;
  case 'reps':ui.reps=+v;break;
  case 'info':ui.info=!ui.info;break;
